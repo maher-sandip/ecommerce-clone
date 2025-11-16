@@ -4,10 +4,8 @@ The application replicates the core structure of real shopping platforms with fe
 
 
 # Live Demo
-  Link:
+  Link: https://imaginative-donut-6edab4.netlify.app
 
-# GitHub Repository
-  Link:
 
 
 # Tech Stack
