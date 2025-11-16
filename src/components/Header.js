@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { IonIcon } from "@ionic/react";
 import { menu, close, cart } from "ionicons/icons";
-import { getAuth, signInWithPopup } from "firebase/auth";
-import { provider } from "../firebase";
+import { auth, provider } from "../firebase";
+import { signInWithPopup, onAuthStateChanged, signOut } from "firebase/auth";
 
 const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -11,12 +11,11 @@ const Header = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   useEffect(() => {
-    const auth = getAuth();
-    auth.onAuthStateChanged(async (buyer) => {
-      if (buyer) {
-        setBuyer(buyer);
-      }
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setBuyer(user || null);
     });
+
+    return () => unsubscribe();
   }, []);
 
   const handleToggleMenu = () => {
@@ -24,27 +23,25 @@ const Header = () => {
   };
 
   const handleLogin = async () => {
-    const auth = getAuth();
     signInWithPopup(auth, provider)
       .then((result) => {
         setBuyer(result.user);
         alert("Login successful!");
       })
       .catch((error) => {
-        console.log(error);
+        console.error("Login error:", error);
+        alert("Login failed. Check console.");
       });
   };
 
   const handleLogout = async () => {
-    const auth = getAuth();
-    auth
-      .signOut()
+    signOut(auth)
       .then(() => {
         setBuyer(null);
         alert("Logout successful!");
       })
       .catch((error) => {
-        console.log(error);
+        console.error("Logout error:", error);
       });
   };
 
@@ -63,6 +60,7 @@ const Header = () => {
             Shopi
           </Link>
         </div>
+
         <div
           className={`${
             menuOpen ? "block" : "hidden"
@@ -74,35 +72,33 @@ const Header = () => {
           >
             My Orders
           </Link>
+
           <Link
             to="/cart"
             className="block md:inline-block mt-4 md:mt-0 mr-6 hover:text-gray-500"
           >
             <IonIcon icon={cart} className="text-2xl mr-2 mt-1" />
           </Link>
+
           {buyer ? (
             <div className="relative">
               <img
-                id="avatarButton"
-                type="button"
                 onClick={toggleDropdown}
                 className="w-10 h-10 rounded-full cursor-pointer"
-                src={buyer.photoURL || "/path/to/default/avatar.jpg"}
-                alt="User dropdown"
+                src={buyer.photoURL || "/default-avatar.png"}
+                alt="User"
               />
+
               {dropdownOpen && (
-                <div
-                  id="userDropdown"
-                  className="absolute right-0 mt-2 w-44 bg-white divide-y divide-gray-100 rounded-lg shadow dark:bg-gray-700 dark:divide-gray-600 z-10"
-                >
-                  <div className="px-4 py-3 text-sm text-gray-900 dark:text-white">
+                <div className="absolute right-0 mt-2 w-44 bg-white divide-y divide-gray-100 rounded-lg shadow z-10">
+                  <div className="px-4 py-3 text-sm text-gray-900">
                     <div>{buyer.displayName}</div>
                     <div className="font-medium truncate">{buyer.email}</div>
                   </div>
                   <div className="py-1">
                     <button
                       onClick={handleLogout}
-                      className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-200 dark:hover:text-white"
+                      className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                     >
                       Log Out
                     </button>
@@ -119,6 +115,7 @@ const Header = () => {
             </button>
           )}
         </div>
+
         <IonIcon
           icon={menuOpen ? close : menu}
           className="text-3xl cursor-pointer md:hidden"
